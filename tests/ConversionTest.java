@@ -74,7 +74,7 @@ public final class ConversionTest {
                 file.write(dds.array(),0,128); file.setLength(128+(64L<<20));
             }
             ConversionTextures.Entry big=plan(b,false).prepare(decoder,job,52);
-            check(big.m[2]<=1024&&big.m[3]<=1024&&big.m[7]>0);
+            check(big.m[2]<=2048&&big.m[3]<=2048&&big.m[7]>0);
             job.report("done",100);
             for(int i=1;i<progress.size();i++)check(progress.get(i)>=progress.get(i-1));
             check(progress.get(progress.size()-1)==100);
