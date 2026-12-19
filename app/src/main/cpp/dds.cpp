@@ -159,7 +159,7 @@ void buildTextureMips(Texture& texture,bool roleLinear){
   w=std::max(1u,w/2);h=std::max(1u,h/2);
  }
 }
-Texture decodeModelDds(const Bytes& b,bool roleLinear,TextureColor overrideColor){
+Texture decodeModelDds(const Bytes& b,bool roleLinear,TextureColor overrideColor,unsigned maxSide){
  const auto d=ddsInfo(b);require(d.levels<=textureMipCount(d.w,d.h),"DDS mipmap 数超出尺寸允许的范围");
  const bool canOverride=d.format<=DdsFormat::BC3||d.format==DdsFormat::BC7;
  Texture out{0,0,{},0,canOverride&&overrideColor!=TextureColor::Role?overrideColor:d.color};
@@ -167,9 +167,9 @@ Texture decodeModelDds(const Bytes& b,bool roleLinear,TextureColor overrideColor
  unsigned w=d.w,h=d.h;size_t offset=d.offset,last=0;
  for(unsigned level=0;level<d.levels;level++){
   const auto size=ddsLevelSize(d,w,h,level);require(offset<=b.size()&&size<=b.size()-offset,"DDS mipmap 数据不完整");
-  if((w<=1024&&h<=1024)||level+1==d.levels){
+  if((w<=maxSide&&h<=maxSide)||level+1==d.levels){
    auto pixels=ddsLevel(b,d,w,h,level,offset);
-   while(w>1024||h>1024){pixels=filterMip(pixels.data(),w,h,srgb);w=std::max(1u,w/2);h=std::max(1u,h/2);}
+   while(w>maxSide||h>maxSide){pixels=filterMip(pixels.data(),w,h,srgb);w=std::max(1u,w/2);h=std::max(1u,h/2);}
    if(!out.mips){out.w=w;out.h=h;out.pixels.reserve(textureBytes(w,h,textureMipCount(w,h)));}
    last=out.pixels.size();out.pixels.insert(out.pixels.end(),pixels.begin(),pixels.end());out.mips++;
   }

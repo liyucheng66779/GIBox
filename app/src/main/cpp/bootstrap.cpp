@@ -264,7 +264,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_gibox_tool_NativeBridge_rehears
 static jbyteArray decodeDdsPayload(JNIEnv* env,jbyteArray input,bool model,bool linear,ms::TextureColor color){try{
  ms::require(input!=nullptr,"DDS 数据为空");const auto n=env->GetArrayLength(input);ms::require(n>=128&&n<=256*1024*1024,"DDS input size");
  ms::Bytes bytes(n);env->GetByteArrayRegion(input,0,n,reinterpret_cast<jbyte*>(bytes.data()));if(env->ExceptionCheck())return nullptr;
- auto t=model?ms::decodeModelDds(bytes,linear,color):ms::shrinkTexture(ms::decodeDds(bytes),1024);
+ auto t=model?ms::decodeModelDds(bytes,linear,color,2048):ms::shrinkTexture(ms::decodeDds(bytes),1024);
  ms::Bytes header(model?16:8);ms::put32(header.data(),t.w);ms::put32(header.data()+4,t.h);
  if(model){ms::put32(header.data()+8,t.mips);ms::put32(header.data()+12,unsigned(t.color));}
  auto out=env->NewByteArray(jsize(header.size()+t.pixels.size()));if(!out)return nullptr;
@@ -313,7 +313,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_gibox_tool_NativeBridge_encodeG
    pixels=ms::Texture{w,h,std::move(data),1,colorSpace};
    if(use!=ms::TextureUse::Exact){ms::buildTextureMips(*pixels,linear);}
   }else{
-   ms::require(data.size()>=16&&w<=1024&&h<=1024,"GPU 模型贴图尺寸无效");
+   ms::require(data.size()>=16&&w<=2048&&h<=2048,"GPU 模型贴图尺寸无效");
    const auto mips=ms::u32(data.data()+8);
    ms::require(mips&&mips<=ms::textureMipCount(w,h)&&data.size()==16+ms::textureBytes(w,h,mips),"GPU 模型贴图 mipmap 数据无效");
    data.erase(data.begin(),data.begin()+16);

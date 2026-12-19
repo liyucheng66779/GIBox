@@ -123,7 +123,7 @@ API jboolean JNICALL CONV(flip)(JNIEnv* e,jclass,jbyteArray source,jbyteArray ou
   std::array<jint,32> meta{};
   if(e->GetArrayLength(metadata)!=32||!gi_cache(dir.c_str(),nullptr,meta.data()))return false;
   const auto w=unsigned(meta[2]),h=unsigned(meta[3]),levels=unsigned(meta[4]);
-  if(!w||!h||w>1024||h>1024||!levels||levels>ms::textureMipCount(w,h)||meta[6]!=0||
+  if(!w||!h||w>2048||h>2048||!levels||levels>ms::textureMipCount(w,h)||meta[6]!=0||
      ms::textureBytes(w,h,levels)!=unsigned(meta[7]))return false;
   ms::Texture image{w,h,ms::Bytes(size_t(meta[7])),levels};
   std::ifstream in(dir+"/0",std::ios::binary);
@@ -172,6 +172,7 @@ void makeTexture(const std::string& file,const std::string& dir,const jint* opt,
  const auto role=ms::TextureUse(opt[3]);
  float aspect;std::memcpy(&aspect,opt+6,sizeof(float));
  const bool model=opt[8]==0,ui=opt[8]==2;
+ const unsigned modelMax=model&&role==ms::TextureUse::Color?2048:1024;
  ms::require(opt[2]>=0&&opt[2]<=2&&opt[3]>=0&&opt[3]<=3&&std::isfinite(aspect)&&
              (aspect==0||(aspect>=.25f&&aspect<=4)),"贴图参数错误");
  std::ifstream in(file,std::ios::binary|std::ios::ate);
@@ -193,8 +194,8 @@ void makeTexture(const std::string& file,const std::string& dir,const jint* opt,
  else if(ui)original=ms::shrinkTexture(ms::decodeDds(bytes),1024);
  ms::Texture base;
  if(ui)base=originalUi(original);
- else if(dds)base=ms::decodeModelDds(bytes,linear,color);
- else if(model||!gpu)base=ms::shrinkTexture(std::move(original),1024);
+ else if(dds)base=ms::decodeModelDds(bytes,linear,color,modelMax);
+ else if(model||!gpu)base=ms::shrinkTexture(std::move(original),modelMax);
  else base=ms::shrinkTexture(original,1024);
  meta[0]=dds&&!ui?base.w:(model?base.w:original.w);
  meta[1]=dds&&!ui?base.h:(model?base.h:original.h);

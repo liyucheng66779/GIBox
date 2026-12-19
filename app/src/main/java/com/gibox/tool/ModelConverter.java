@@ -982,9 +982,10 @@ public final class ModelConverter {
         byte[] source=read(f),raw=decoder.decodeModel(source,linear,resource.colorSpace);check(raw.length>=8,"纹理解码返回值无效");
         ByteBuffer h=buf(raw);int w=h.getInt(),y=h.getInt(),levels=1,color=resource.colorSpace,offset=8;
         check(w>0&&y>0&&w<=8192&&y<=8192,"纹理解码尺寸无效");
+        int cap=use==GpuTextures.COLOR?2048:1024;
         boolean chain=raw.length!=8+4L*w*y;
         if(chain){
-            check(raw.length>=16&&w<=1024&&y<=1024,"纹理 mipmap 头无效");
+            check(raw.length>=16&&w<=cap&&y<=cap,"纹理 mipmap 头无效");
             levels=h.getInt();color=h.getInt();offset=16;
             check(levels==32-Integer.numberOfLeadingZeros(Math.max(w,y))&&color>=0&&color<=2,"纹理 mipmap 或色彩空间无效");
             long bytes=offset;
@@ -992,7 +993,7 @@ public final class ModelConverter {
             check(raw.length==bytes,"纹理 mipmap 数据不完整");
         }
         byte[] pixels=Arrays.copyOfRange(raw,offset,raw.length);
-        while(w>1024||y>1024){int nw=Math.max(1,w/2),nh=Math.max(1,y/2);byte[] n=new byte[nw*nh*4];for(int j=0;j<nh;j++)for(int i=0;i<nw;i++)for(int c=0;c<4;c++){int sum=0,count=0;for(int dy=0;dy<2&&j*2+dy<y;dy++)for(int dx=0;dx<2&&i*2+dx<w;dx++){sum+=pixels[((j*2+dy)*w+i*2+dx)*4+c]&255;count++;}n[(j*nw+i)*4+c]=(byte)(sum/count);}pixels=n;w=nw;y=nh;}
+        while(w>cap||y>cap){int nw=Math.max(1,w/2),nh=Math.max(1,y/2);byte[] n=new byte[nw*nh*4];for(int j=0;j<nh;j++)for(int i=0;i<nw;i++)for(int c=0;c<4;c++){int sum=0,count=0;for(int dy=0;dy<2&&j*2+dy<y;dy++)for(int dx=0;dx<2&&i*2+dx<w;dx++){sum+=pixels[((j*2+dy)*w+i*2+dx)*4+c]&255;count++;}n[(j*nw+i)*4+c]=(byte)(sum/count);}pixels=n;w=nw;y=nh;}
         if(flipRows){
             byte[] row=new byte[4*w];int first=0;
             for(int i=0,mw=w,mh=y;i<levels;i++,mw=Math.max(1,mw/2),mh=Math.max(1,mh/2)){
